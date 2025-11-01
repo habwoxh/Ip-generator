@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IP Generator — Simple</title>
+  <style>
+    /* Dark modern UI */
+    :root{
+      --bg:#0f1720;
+      --card:#0b1220;
+      --muted:#94a3b8;
+      --accent:#60a5fa;
+      --accent-2:#7c3aed;
+      --glass: rgba(255,255,255,0.03);
+      --success:#10b981;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      background:linear-gradient(180deg, #071122 0%, #081628 100%);
+      color:#e6eef8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .container{
+      width:100%;
+      max-width:920px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      box-shadow:0 8px 30px rgba(2,6,23,0.7);
+      padding:20px;
+      border:1px solid rgba(255,255,255,0.03);
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:18px;
+    }
+
+    header{
+      grid-column:1/-1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    header h1{margin:0;font-size:18px;letter-spacing:0.2px}
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    .panel {
+      background:var(--card);
+      padding:14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.02);
+    }
+
+    .controls .row{
+      display:flex;
+      gap:8px;
+      margin-bottom:10px;
+    }
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    select,input[type="number"],input[type="text"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.03);
+      background:var(--glass);
+      color:inherit;
+      outline:none;
+    }
+
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      cursor:pointer;
+      border:0;
+      padding:10px 12px;
+      border-radius:10px;
+      font-weight:600;
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:white;
+      box-shadow:0 6px 18px rgba(96,165,250,0.12);
+    }
+    .btn.ghost{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.04);
+      color:var(--muted);
+      font-weight:600;
+    }
+
+    .options{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+      margin-bottom:10px;
+    }
+
+    .output{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      height:420px;
+    }
+
+    .list{
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+      padding:12px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.02);
+      overflow:auto;
+      flex:1;
+      font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+      font-size:13px;
+      color:#dbeafe;
+    }
+
+    .actions{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .small{
+      font-size:13px;padding:8px 10px;border-radius:8px;
+      background:transparent;border:1px solid rgba(255,255,255,0.03);
+      color:var(--muted);
+      cursor:pointer;
+    }
+
+    footer{
+      grid-column:1/-1;
+      text-align:center;
+      color:var(--muted);
+      font-size:13px;
+      margin-top:4px;
+    }
+
+    @media (max-width:880px){
+      .container{grid-template-columns:1fr; padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div>
+        <h1>IP Generator</h1>
+        <p>Generate IPv4 / IPv6 quickly — pilih opsi lalu tekan Generate</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="copyAll" class="small" title="Copy semua hasil">Salin Semua</button>
+        <button id="download" class="small" title="Download .txt">Download .txt</button>
+      </div>
+    </header>
+
+    <!-- Left: Controls -->
+    <section class="panel controls" aria-label="Kontrol Generator">
+      <label for="ipType">Tipe IP</label>
+      <select id="ipType" aria-label="Select IP type">
+        <option value="ipv4">IPv4</option>
+        <option value="ipv6">IPv6</option>
+      </select>
+
+      <div class="options" style="margin-top:10px;">
+        <div>
+          <label for="mode">Mode IPv4</label>
+          <select id="mode" aria-label="IPv4 mode">
+            <option value="any">Random (any)</option>
+            <option value="private">Private only</option>
+            <option value="public">Public only</option>
+            <option value="customRange">Custom range</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="batch">Jumlah (batch)</label>
+          <input id="batch" type="number" min="1" max="5000" value="10" />
+        </div>
+      </div>
+
+      <div id="customRangeWrap" style="display:none;margin-top:8px;">
+        <label for="customRange">Custom Range (mis: 192.0.2.0-192.0.2.255)</label>
+        <input id="customRange" type="text" placeholder="startIP-endIP" />
+      </div>
+
+      <div style="margin-top:12px;">
+        <label for="withPort">Tambahkan port?</label>
+        <select id="withPort">
+          <option value="no">Tidak</option>
+          <option value="yes">Ya (random 1–65535)</option>
+        </select>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label for="format">Output format</label>
+        <select id="format">
+          <option value="plain">Plain (satu per baris)</option>
+          <option value="comma">Comma separated</option>
+          <option value="json">JSON array</option>
+        </select>
+      </div>
+
+      <div style="margin-top:14px; display:flex; gap:8px;">
+        <button id="generate" class="btn">Generate</button>
+        <button id="clear" class="btn ghost">Bersihkan</button>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Preview contoh</label>
+        <div style="background:var(--glass); padding:10px;border-radius:8px; font-family:ui-monospace,monospace; color:var(--muted);">
+          IPv4 contoh: <strong id="exampleIPv4">192.168.0.1</strong> — IPv6 contoh: <strong id="exampleIPv6">2001:0db8:85a3:0000:0000:8a2e:0370:7334</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Output -->
+    <section class="panel output" aria-label="Hasil">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <label style="margin:0">Hasil</label>
+        <div class="actions">
+          <button id="copySel" class="small">Salin Terpilih</button>
+          <button id="toggleWrap" class="small">Toggle Wrap</button>
+        </div>
+      </div>
+
+      <pre id="result" class="list" tabindex="0" role="region" aria-live="polite"></pre>
+
+      <div style="display:flex; gap:8px; align-items:center; justify-content:flex-end">
+        <button id="generateOne" class="small">Generate 1</button>
+        <button id="generateMany" class="btn ghost">Generate & Tambah</button>
+      </div>
+    </section>
+
+    <footer>IP Generator • dibuat cepat — untuk keperluan testing / edukasi</footer>
+  </div>
+
+  <script>
+    // Utility functions
+    const el = id => document.getElementById(id);
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    function randomIPv4(){
+      // generate 4 octets 0-255
+      return [randInt(1,254), randInt(0,255), randInt(0,255), randInt(1,254)].join('.');
+    }
+
+    function randomIPv6(){
+      // 8 groups of 4 hex digits
+      const hex = () => Math.floor(Math.random()*0x10000).toString(16).padStart(4,'0');
+      const parts = new Array(8).fill(0).map(hex);
+      return parts.join(':');
+    }
+
+    function randomPort(){ return randInt(1,65535); }
+
+    function inRangeIPv4(ip, start, end){
+      // convert IPv4 to number for range check
+      const ipToNum = s => s.split('.').reduce((acc,n)=>acc*256 + (+n), 0);
+      return ipToNum(ip) >= ipToNum(start) && ipToNum(ip) <= ipToNum(end);
+    }
+
+    function genPrivateIPv4(){
+      // choose one of the private ranges
+      const choice = randInt(1,3);
+      if(choice===1) return `10.${randInt(0,255)}.${randInt(0,255)}.${randInt(1,254)}`;
+      if(choice===2) return `172.${randInt(16,31)}.${randInt(0,255)}.${randInt(1,254)}`;
+      return `192.168.${randInt(0,255)}.${randInt(1,254)}`;
+    }
+
+    function isPrivateIPv4(ip){
+      if(ip.startsWith('10.')) return true;
+      if(ip.startsWith('192.168.')) return true;
+      const firstTwo = ip.split('.').slice(0,2).map(Number);
+      if(firstTwo[0]===172 && firstTwo[1]>=16 && firstTwo[1]<=31) return true;
+      return false;
+    }
+
+    // UI wiring
+    const ipType = el('ipType');
+    const mode = el('mode');
+    const batch = el('batch');
+    const customRangeWrap = el('customRangeWrap');
+    const customRange = el('customRange');
+    const withPort = el('withPort');
+    const format = el('format');
+    const result = el('result');
+    const generate = el('generate');
+    const clearBtn = el('clear');
+    const copyAll = el('copyAll');
+    const downloadBtn = el('download');
+    const exampleIPv4 = el('exampleIPv4');
+    const exampleIPv6 = el('exampleIPv6');
+    const generateOne = el('generateOne');
+    const generateMany = el('generateMany');
+    const copySel = el('copySel');
+    const toggleWrap = el('toggleWrap');
+
+    // Example
+    exampleIPv4.textContent = '192.168.0.1';
+    exampleIPv6.textContent = '2001:0db8:85a3:0000:0000:8a2e:0370:7334';
+
+    mode.addEventListener('change', ()=> {
+      customRangeWrap.style.display = mode.value === 'customRange' ? 'block' : 'none';
+    });
+
+    ipType.addEventListener('change', ()=> {
+      // if ipv6, hide IPv4-only mode control
+      if(ipType.value === 'ipv6'){
+        mode.disabled = true;
+        customRangeWrap.style.display = 'none';
+      } else {
+        mode.disabled = false;
+        mode.dispatchEvent(new Event('change'));
+      }
+    });
+
+    function formatOutput(list){
+      const fmt = format.value;
+      if(fmt === 'plain') return list.join('\\n');
+      if(fmt === 'comma') return list.join(', ');
+      try{
+        return JSON.stringify(list, null, 2);
+      }catch(e){
+        return list.join('\\n');
+      }
+    }
+
+    function generateIPs(count=1, append=false){
+      const items = [];
+      const ipKind = ipType.value;
+      const addPort = withPort.value === 'yes';
+      const modeVal = mode.value;
+      let customStart=null, customEnd=null;
+      if(modeVal === 'customRange' && customRange.value.trim()){
+        const parts = customRange.value.trim().split('-').map(s=>s.trim());
+        if(parts.length===2) { customStart = parts[0]; customEnd = parts[1]; }
+      }
+
+      for(let i=0;i<count;i++){
+        let ip = '';
+        if(ipKind === 'ipv6'){
+          ip = randomIPv6();
+        } else {
+          // IPv4 path
+          if(modeVal === 'private'){
+            ip = genPrivateIPv4();
+          } else if(modeVal === 'customRange' && customStart && customEnd){
+            // naive approach: attempt random until in range (safe for small ranges)
+            // convert to numbers
+            const ipToNum = s => s.split('.').reduce((acc,n)=>acc*256 + (+n), 0);
+            const startNum = ipToNum(customStart);
+            const endNum = ipToNum(customEnd);
+            if(isNaN(startNum) || isNaN(endNum) || startNum > endNum){
+              // fallback to random
+              ip = randomIPv4();
+            } else {
+              const randNum = randInt(startNum, endNum);
+              const b1 = (randNum >> 24) & 0xFF;
+              const b2 = (randNum >> 16) & 0xFF;
+              const b3 = (randNum >> 8) & 0xFF;
+              const b4 = randNum & 0xFF;
+              ip = [b1,b2,b3,b4].join('.');
+            }
+          } else if(modeVal === 'public'){
+            // generate until it's not private
+            let attempt=0;
+            do {
+              ip = randomIPv4();
+              attempt++;
+              if(attempt>20) break;
+            } while(isPrivateIPv4(ip));
+          } else {
+            ip = randomIPv4();
+          }
+        }
+
+        if(addPort){
+          ip = `${ip}:${randomPort()}`;
+        }
+        items.push(ip);
+      }
+
+      if(append){
+        const existing = result.textContent ? result.textContent.split('\\n') : [];
+        const merged = existing.concat(items);
+        result.textContent = formatOutput(normalizeList(merged));
+      } else {
+        result.textContent = formatOutput(normalizeList(items));
+      }
+    }
+
+    function normalizeList(arr){
+      // If format is JSON or comma, we still keep array elements separate
+      return arr.map(s => String(s));
+    }
+
+    generate.addEventListener('click', ()=>{
+      const n = Math.max(1, Math.min(5000, parseInt(batch.value)||1));
+      generateIPs(n, false);
+    });
+
+    generateOne.addEventListener('click', ()=> generateIPs(1, false));
+    generateMany.addEventListener('click', ()=> {
+      const n = Math.max(1, Math.min(5000, parseInt(batch.value)||1));
+      generateIPs(n, true);
+    });
+
+    clearBtn.addEventListener('click', ()=> result.textContent = '');
+
+    copyAll.addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(result.textContent || '');
+        copyAll.textContent = 'Tersalin ✓';
+        setTimeout(()=> copyAll.textContent = 'Salin Semua', 1000);
+      }catch(e){
+        alert('Tidak bisa menyalin otomatis. Pilih dan salin manual.');
+      }
+    });
+
+    copySel.addEventListener('click', async ()=>{
+      const sel = window.getSelection().toString();
+      if(!sel){
+        // fallback: copy all
+        return copyAll.click();
+      }
+      try{
+        await navigator.clipboard.writeText(sel);
+        copySel.textContent = 'Tersalin ✓';
+        setTimeout(()=> copySel.textContent = 'Salin Terpilih', 1000);
+      }catch(e){
+        alert('Gagal menyalin.');
+      }
+    });
+
+    downloadBtn.addEventListener('click', ()=>{
+      const txt = result.textContent || '';
+      const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ips.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    toggleWrap.addEventListener('click', ()=>{
+      const elRes = result;
+      elRes.style.whiteSpace = elRes.style.whiteSpace === 'pre-wrap' ? 'pre' : 'pre-wrap';
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e)=>{
+      if(e.ctrlKey && e.key.toLowerCase() === 'g'){ e.preventDefault(); generate.click(); }
+      if(e.ctrlKey && e.key.toLowerCase() === 'c'){ /* avoid interfering */ }
+    });
+
+    // small safety: prevent generating huge number accidentally
+    batch.addEventListener('input', ()=>{
+      let v = parseInt(batch.value)||1;
+      if(v>5000) batch.value = 5000;
+      if(v<1) batch.value = 1;
+    });
+
+    // initial
+    ipType.dispatchEvent(new Event('change'));
+  </script>
+</body>
+  </html>
